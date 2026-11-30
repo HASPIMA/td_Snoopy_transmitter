@@ -1,12 +1,14 @@
 #pragma once
 #include <stdint.h>
 
-enum RemoteCmd : uint8_t {
-  CMD_NEXT = 1,
-  CMD_PREVIOUS,
-  CMD_VOLUME_UP,
-  CMD_VOLUME_DOWN,
-  CMD_PLAY_STOP
+enum Comando : uint8_t {
+  CMD_NINGUNO = 0,
+  CMD_PREV,
+  CMD_NEXT,
+  CMD_VOL_UP,
+  CMD_VOL_DOWN,
+  CMD_PLAY_STOP,
+  CMD_TOTAL
 };
 
 typedef struct __attribute__((packed)) {

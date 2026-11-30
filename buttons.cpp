@@ -2,21 +2,21 @@
 
 struct ButtonDef {
   uint8_t pin;
-  RemoteCmd cmd;
+  Comando cmd;
 };
 
 //pines
 static const ButtonDef BUTTONS[] = {
-  { 32, CMD_NEXT },
-  { 33, CMD_PREVIOUS },
-  { 25, CMD_VOLUME_UP },
-  { 26, CMD_VOLUME_DOWN },
-  { 27, CMD_PLAY_STOP },
+  { 9, CMD_PREV },        
+  { 10, CMD_NEXT },        
+  { 11, CMD_VOL_UP },     
+  { 12, CMD_VOL_DOWN },    
+  { 13, CMD_PLAY_STOP },  
 };
 static const size_t N_BUTTONS = sizeof(BUTTONS) / sizeof(BUTTONS[0]);
 static const uint32_t SAMPLE_MS = 10;
 
-static SemaphoreHandle_t s_semaphores[N_BUTTONS];
+static void (*s_onPress)(Comando) = nullptr;
 
 static void buttons_task(void *) {
   bool stableState[N_BUTTONS];
@@ -31,8 +31,8 @@ static void buttons_task(void *) {
       bool currentState = digitalRead(BUTTONS[i].pin);
 
       if (currentState == previousReading[i]) {
-        if (stableState[i] == HIGH && currentState == LOW) {
-          xSemaphoreGive(s_semaphores[i]);
+        if (stableState[i] == HIGH && currentState == LOW && s_onPress != nullptr) {
+          s_onPress(BUTTONS[i].cmd);
         }
         stableState[i] = currentState;
       }
@@ -42,23 +42,10 @@ static void buttons_task(void *) {
   }
 }
 
-bool buttons_begin() {
+void buttons_begin(void (*onPress)(Comando)) {
+  s_onPress = onPress;
   for (size_t i = 0; i < N_BUTTONS; i++) {
-    s_semaphores[i] = xSemaphoreCreateBinary();
-    if (s_semaphores[i] == NULL) return false;
     pinMode(BUTTONS[i].pin, INPUT_PULLUP);
   }
-  return xTaskCreate(buttons_task, "buttons", 2048, NULL, 2, NULL) == pdPASS;
-}
-
-size_t buttons_count() {
-  return N_BUTTONS;
-}
-
-RemoteCmd buttons_cmd(size_t index) {
-  return BUTTONS[index].cmd;
-}
-
-SemaphoreHandle_t buttons_semaphore(size_t index) {
-  return s_semaphores[index];
+  xTaskCreate(buttons_task, "buttons", 3072, nullptr, 2, nullptr);
 }
