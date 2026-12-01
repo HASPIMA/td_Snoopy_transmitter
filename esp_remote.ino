@@ -19,7 +19,7 @@ void setup() {
 
   led_strip_begin();
 
-  QueueHandle_t radioQueue = xQueueCreate(10, sizeof(uint8_t));
+  QueueHandle_t radioQueue = xQueueCreate(10, sizeof(RemotePacket));
   command_bus_begin(radioQueue);
 
   if (!espnow_link_begin(RECEIVER_MAC, radioQueue)) {
@@ -27,7 +27,7 @@ void setup() {
   }
 
   buttons_begin(command_submit);
-  serial_input_begin(command_submit);
+  serial_input_begin(command_submit, command_play_track);
 }
 
 void loop() {

@@ -1,6 +1,6 @@
 #pragma once
 #include <Arduino.h>
-#include "remote_protocol.h"
+#include "comando.h"
 
 #define ICON_WIDTH  32
 #define ICON_HEIGHT 32

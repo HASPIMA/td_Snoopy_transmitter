@@ -1,5 +1,6 @@
 #pragma once
 #include <Arduino.h>
-#include "remote_protocol.h"
+#include "comando.h"
 
-void serial_input_begin(void (*onCommand)(Comando));
+// onTrack recibe N al escribir "pista N" o "track N".
+void serial_input_begin(void (*onCommand)(Comando), void (*onTrack)(int16_t));
