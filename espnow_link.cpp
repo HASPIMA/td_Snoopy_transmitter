@@ -17,10 +17,10 @@ static void on_sent(const uint8_t *, esp_now_send_status_t status) {
 }
 
 static void radio_task(void *) {
-  uint8_t cmd;
+  RemotePacket pkt;
   for (;;) {
-    if (xQueueReceive(s_queue, &cmd, portMAX_DELAY) == pdTRUE) {
-      RemotePacket pkt = { cmd, s_seq++ };
+    if (xQueueReceive(s_queue, &pkt, portMAX_DELAY) == pdTRUE) {
+      pkt.seq = s_seq++;
       s_status = ENVIO_PENDIENTE;
       esp_err_t err = esp_now_send(s_peer, (const uint8_t *)&pkt, sizeof(pkt));
       if (err != ESP_OK) {

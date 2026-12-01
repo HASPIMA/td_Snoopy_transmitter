@@ -5,7 +5,7 @@
 #include "led_strip.h"
 #include "serial_input.h"
 
-static const uint8_t RECEIVER_MAC[6] = { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF }; // completar MAC del receptor
+static const uint8_t RECEIVER_MAC[6] = {0xA0, 0xF2, 0x62, 0xF3, 0xDA, 0x48}; // completar MAC del receptor
 
 void setup() {
   Serial.begin(115200);
@@ -19,7 +19,7 @@ void setup() {
 
   led_strip_begin();
 
-  QueueHandle_t radioQueue = xQueueCreate(10, sizeof(uint8_t));
+  QueueHandle_t radioQueue = xQueueCreate(10, sizeof(RemotePacket));
   command_bus_begin(radioQueue);
 
   if (!espnow_link_begin(RECEIVER_MAC, radioQueue)) {
@@ -27,7 +27,7 @@ void setup() {
   }
 
   buttons_begin(command_submit);
-  serial_input_begin(command_submit);
+  serial_input_begin(command_submit, command_play_track);
 }
 
 void loop() {

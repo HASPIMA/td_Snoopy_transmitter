@@ -12,6 +12,7 @@ enum EstadoEnvio : uint8_t {
   ENVIO_FALLO         // nadie confirmo (MAC equivocada o receptor apagado)
 };
 
-// radioQueue: cola de Comando (uint8_t). Crea la tarea que la vacia y envia por ESP-NOW.
+// radioQueue: cola de RemotePacket. Crea la tarea que la vacia, numera cada
+// paquete (seq) y lo envia por ESP-NOW.
 bool espnow_link_begin(const uint8_t peerMac[6], QueueHandle_t radioQueue);
 EstadoEnvio espnow_link_status();
