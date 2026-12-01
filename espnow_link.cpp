@@ -1,6 +1,7 @@
 #include "espnow_link.h"
 #include <WiFi.h>
 #include <esp_now.h>
+#include <esp_wifi.h>
 
 static uint8_t s_peer[6];
 static uint8_t s_seq = 0;
@@ -51,7 +52,12 @@ bool espnow_link_begin(const uint8_t peerMac[6], QueueHandle_t radioQueue) {
     return false;
   }
 
-  Serial.printf("MAC de este emisor: %s\n", WiFi.macAddress().c_str());
+  // WiFi.macAddress() lee la interfaz de red, que se crea de forma asincrona
+  // y puede no existir aun (devuelve 00:00:...); se consulta al driver directo
+  uint8_t mac[6];
+  esp_wifi_get_mac(WIFI_IF_STA, mac);
+  Serial.printf("MAC de este emisor: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   return xTaskCreate(radio_task, "espnow_tx", 3072, nullptr, 3, nullptr) == pdPASS;
 }
 
