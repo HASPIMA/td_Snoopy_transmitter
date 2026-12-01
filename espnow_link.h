@@ -1,8 +1,17 @@
 #pragma once
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+#include <freertos/queue.h>
 #include "remote_protocol.h"
 
-bool espnow_link_begin(const uint8_t peerMac[6]);
-bool espnow_link_attach(RemoteCmd cmd, SemaphoreHandle_t semaphore);
+// Resultado del ultimo envio, segun el callback de ESP-NOW
+enum EstadoEnvio : uint8_t {
+  ENVIO_NINGUNO = 0,  // todavia no se ha enviado nada (o ESP-NOW no arranco)
+  ENVIO_PENDIENTE,    // entregado a la radio, esperando confirmacion
+  ENVIO_OK,           // el receptor confirmo la recepcion
+  ENVIO_FALLO         // nadie confirmo (MAC equivocada o receptor apagado)
+};
+
+// radioQueue: cola de Comando (uint8_t). Crea la tarea que la vacia y envia por ESP-NOW.
+bool espnow_link_begin(const uint8_t peerMac[6], QueueHandle_t radioQueue);
+EstadoEnvio espnow_link_status();
