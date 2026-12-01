@@ -100,23 +100,34 @@ Cada botón se conecta entre su pin y **GND**. No necesita resistencia externa p
 
 
 
-| Botón | Comando | Pin por defecto |
+| Botón | Comando | Pin (ESP32-S3 SuperMini) |
 
 |---|---|---|
 
-| Siguiente | `CMD_NEXT` | GPIO 32 |
+| Anterior (izquierda) | `CMD_PREV` | GPIO 4 |
 
-| Anterior | `CMD_PREVIOUS` | GPIO 33 |
+| Siguiente (derecha) | `CMD_NEXT` | GPIO 2 |
 
-| Volumen + | `CMD_VOLUME_UP` | GPIO 25 |
+| Volumen + (arriba) | `CMD_VOL_UP` | GPIO 5 |
 
-| Volumen − | `CMD_VOLUME_DOWN` | GPIO 26 |
+| Volumen − (abajo) | `CMD_VOL_DOWN` | GPIO 8 |
 
-| Play / Stop | `CMD_PLAY_STOP` | GPIO 27 |
+| Play / Stop (centro) | `CMD_PLAY_STOP` | GPIO 1 |
 
 
 
 Los pines se cambian en la tabla `BUTTONS[]` de `buttons.cpp`.
+
+### Pantalla OLED
+
+OLED SSD1306 de 0.96" por I2C, alimentada a 3V3: **SDA = GPIO 6**, **SCL = GPIO 7**. Al arrancar, el emisor la busca en 0x3C y 0x3D, y también con SDA y SCL al revés (si están cruzados, lo avisa por el serial). Si no la encuentra, el control sigue funcionando sin pantalla.
+
+- **En reposo:** muestra el ícono del grupo.
+- **Al presionar un botón (1.5 s):** muestra su ícono, su nombre (ANT, SIG, VOL+, VOL−, PLAY/STOP), la cruz de botones con el presionado relleno y el estado del envío: `enviando...`, `recibido` (el receptor confirmó), `sin receptor` (MAC equivocada o receptor apagado) o `sin radio` (ESP-NOW no arrancó).
+
+La tira LED (`led_strip.cpp`) quedó en GPIO 9, que está libre. Desde el monitor serie también se pueden mandar comandos escribiendo `play`, `next`, `prev`, `up` o `down`.
+
+Librerías: Adafruit GFX, Adafruit SSD1306 y Adafruit NeoPixel.
 
 
 
@@ -196,13 +207,13 @@ typedef struct __attribute__((packed)) {
 
 |---|---|---|
 
-| 1 | `CMD_NEXT` | Siguiente |
+| 1 | `CMD_PREV` | Anterior |
 
-| 2 | `CMD_PREVIOUS` | Anterior |
+| 2 | `CMD_NEXT` | Siguiente |
 
-| 3 | `CMD_VOLUME_UP` | Subir volumen |
+| 3 | `CMD_VOL_UP` | Subir volumen |
 
-| 4 | `CMD_VOLUME_DOWN` | Bajar volumen |
+| 4 | `CMD_VOL_DOWN` | Bajar volumen |
 
 | 5 | `CMD_PLAY_STOP` | Reproducir / detener |
 

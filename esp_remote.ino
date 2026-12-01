@@ -10,9 +10,11 @@ static const uint8_t RECEIVER_MAC[6] = { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF }; /
 void setup() {
   Serial.begin(115200);
 
+  delay(1000);  // con CDC por USB, da tiempo de abrir el monitor serie
+
+  // Sin pantalla el control sigue funcionando: solo se avisa por el serial
   if (!display_begin()) {
-    Serial.println(F("Error: No se pudo iniciar el SSD1306"));
-    for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
+    Serial.println(F("Aviso: no se encontro la OLED en GPIO6/7, el control sigue sin pantalla"));
   }
 
   led_strip_begin();

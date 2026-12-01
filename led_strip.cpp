@@ -3,7 +3,7 @@
 #include <Adafruit_NeoPixel.h>
 #include <math.h>
 
-static const uint8_t  STRIP_PIN   = 6;                      // completar pin
+static const uint8_t  STRIP_PIN   = 9;                      // GPIO libre (6 y 7 son de la OLED)
 static const uint16_t STRIP_COUNT = 30;                     // completar cantidad de LEDs
 static const neoPixelType STRIP_TYPE = NEO_GRB + NEO_KHZ800; // completar tipo de cinta
 

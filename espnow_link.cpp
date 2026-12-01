@@ -2,38 +2,45 @@
 #include <WiFi.h>
 #include <esp_now.h>
 
-struct SenderContext {
-  RemoteCmd cmd;
-  SemaphoreHandle_t semaphore;
-};
-
-static const size_t MAX_SENDERS = 8;
-static SenderContext s_contexts[MAX_SENDERS];
-static size_t s_contextCount = 0;
 static uint8_t s_peer[6];
 static uint8_t s_seq = 0;
+static QueueHandle_t s_queue = nullptr;
+static volatile EstadoEnvio s_status = ENVIO_NINGUNO;
 
-static void sender_task(void *arg) {
-  SenderContext *ctx = (SenderContext *)arg;
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
+static void on_sent(const esp_now_send_info_t *, esp_now_send_status_t status) {
+#else
+static void on_sent(const uint8_t *, esp_now_send_status_t status) {
+#endif
+  s_status = (status == ESP_NOW_SEND_SUCCESS) ? ENVIO_OK : ENVIO_FALLO;
+}
+
+static void radio_task(void *) {
+  uint8_t cmd;
   for (;;) {
-    if (xSemaphoreTake(ctx->semaphore, portMAX_DELAY) == pdTRUE) {
-      RemotePacket pkt = { ctx->cmd, __atomic_fetch_add(&s_seq, 1, __ATOMIC_RELAXED) };
+    if (xQueueReceive(s_queue, &cmd, portMAX_DELAY) == pdTRUE) {
+      RemotePacket pkt = { cmd, s_seq++ };
+      s_status = ENVIO_PENDIENTE;
       esp_err_t err = esp_now_send(s_peer, (const uint8_t *)&pkt, sizeof(pkt));
       if (err != ESP_OK) {
+        s_status = ENVIO_FALLO;
         Serial.printf("esp_now_send error: %d\n", err);
       }
     }
   }
 }
 
-bool espnow_link_begin(const uint8_t peerMac[6]) {
+bool espnow_link_begin(const uint8_t peerMac[6], QueueHandle_t radioQueue) {
   memcpy(s_peer, peerMac, 6);
+  s_queue = radioQueue;
+  if (s_queue == nullptr) return false;
 
   WiFi.mode(WIFI_STA);
   if (esp_now_init() != ESP_OK) {
     Serial.println("Error iniciando ESP-NOW");
     return false;
   }
+  esp_now_register_send_cb(on_sent);
 
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, s_peer, 6);
@@ -43,19 +50,11 @@ bool espnow_link_begin(const uint8_t peerMac[6]) {
     Serial.println("Error agregando peer");
     return false;
   }
-  return true;
+
+  Serial.printf("MAC de este emisor: %s\n", WiFi.macAddress().c_str());
+  return xTaskCreate(radio_task, "espnow_tx", 3072, nullptr, 3, nullptr) == pdPASS;
 }
 
-bool espnow_link_attach(RemoteCmd cmd, SemaphoreHandle_t semaphore) {
-  if (s_contextCount >= MAX_SENDERS) return false;
-
-  s_contexts[s_contextCount] = { cmd, semaphore };
-
-  char name[16];
-  snprintf(name, sizeof(name), "espnow_tx%u", (unsigned)cmd);
-  BaseType_t created = xTaskCreate(sender_task, name, 3072, &s_contexts[s_contextCount], 3, NULL);
-  if (created != pdPASS) return false;
-
-  s_contextCount++;
-  return true;
+EstadoEnvio espnow_link_status() {
+  return s_status;
 }

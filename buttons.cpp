@@ -5,13 +5,13 @@ struct ButtonDef {
   Comando cmd;
 };
 
-//pines
+// Pines de la ESP32-S3 SuperMini, tal como estan soldados en la casita (cada boton entre su pin y GND)
 static const ButtonDef BUTTONS[] = {
-  { 9, CMD_PREV },        
-  { 10, CMD_NEXT },        
-  { 11, CMD_VOL_UP },     
-  { 12, CMD_VOL_DOWN },    
-  { 13, CMD_PLAY_STOP },  
+  { 4, CMD_PREV },        // ANT  (izquierda, vista desde afuera)
+  { 2, CMD_NEXT },        // SIG  (derecha)
+  { 5, CMD_VOL_UP },      // VOL+ (arriba)
+  { 8, CMD_VOL_DOWN },    // VOL- (abajo)
+  { 1, CMD_PLAY_STOP },   // PLAY (centro)
 };
 static const size_t N_BUTTONS = sizeof(BUTTONS) / sizeof(BUTTONS[0]);
 static const uint32_t SAMPLE_MS = 10;
