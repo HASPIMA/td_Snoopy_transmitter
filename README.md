@@ -11,7 +11,7 @@ Este repositorio contiene solo el emisor. El receptor es `treePlayer`, y él def
 - Detección de **flanco de bajada** con antirrebote por software.
 - Comandos también desde el monitor serie.
 - Pantalla OLED con el comando presionado y el estado del envío.
-- Tira LED que reacciona a cada comando.
+- Tira de 5 LEDs RGB que cambia de color continuamente y hace un arcoíris con cada comando enviado.
 - Arquitectura modular basada en tareas y colas de FreeRTOS.
 - Comunicación directa entre placas, sin router ni WiFi.
 - Paquete de 4 bytes con número de secuencia para detectar pérdidas.
@@ -51,7 +51,7 @@ esp_remote/
 - 1 × ESP32-S3 SuperMini (emisor). El receptor es la placa de `treePlayer`.
 - 5 × pulsadores normalmente abiertos.
 - 1 × OLED SSD1306 de 0.96" por I2C.
-- 1 × tira LED direccionable (WS2812 / NeoPixel).
+- 1 × tira de 5 LEDs RGB direccionables (WS2812 / NeoPixel).
 
 ### Conexión de los botones
 
@@ -76,7 +76,10 @@ Alimentada a 3V3: **SDA = GPIO 6**, **SCL = GPIO 7**. Al arrancar, el emisor la 
 
 ### Tira LED
 
-Datos en **GPIO 9**. En `led_strip.cpp` hay que completar la cantidad de LEDs (`STRIP_COUNT`), el tipo de cinta (`STRIP_TYPE`) y el color (`COLOR_R/G/B`). En reposo queda a un brillo base (`BASE_LEVEL`); cada comando la sube o baja un momento y vuelve al nivel base en 0.5 s.
+5 LEDs (`STRIP_COUNT`) con datos en **GPIO 11** (`STRIP_PIN`), tipo `NEO_GRB` (`STRIP_TYPE`) y brillo 60 de 255 (`BRIGHTNESS`), todo en `led_strip.cpp`.
+
+- **En reposo:** los LEDs recorren el círculo de colores lentamente (una vuelta cada 12 s, `IDLE_CYCLE_MS`), con un pequeño desfase entre ellos.
+- **Al enviar un comando** (botón o serie): arcoíris completo girando rápido sobre la tira durante 1.5 s (`RAINBOW_MS`). Otro comando lo reinicia. Al terminar, vuelve al color de reposo en el que estaba.
 
 ### Comandos por el monitor serie
 
@@ -151,7 +154,7 @@ Las acciones de los botones (`Comando`, en `comando.h`) son locales: alimentan l
 1. El comando debe existir en `treePlayer`. Si no existe, primero se agrega allá (ver su README) y se copia `remote_protocol.h` aquí.
 2. Añade un valor al enum `Comando` en `comando.h`, antes de `CMD_TOTAL`.
 3. Añade una fila a `BUTTONS[]` en `buttons.cpp` y su traducción a `RemoteCmd` en `command_submit()` (`command_bus.cpp`).
-4. Añade su posición en `CRUZ[]` y su nombre en `display_ui.cpp`, su ícono en `icons.cpp` y su efecto en `LEVEL_OFFSET[]` de `led_strip.cpp`.
+4. Añade su posición en `CRUZ[]` y su nombre en `display_ui.cpp`, y su ícono en `icons.cpp`.
 
 **Ajustar la sensibilidad.** `SAMPLE_MS` en `buttons.cpp` define el periodo de muestreo y, con él, el tiempo de antirrebote.
 

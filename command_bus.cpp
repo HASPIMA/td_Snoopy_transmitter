@@ -3,13 +3,17 @@
 
 static QueueHandle_t s_radioQueue = nullptr;
 // El arbol empieza a reproducir la pista 1 al arrancar
-static CommandState s_state = { CMD_NINGUNO, 0, true };
+static CommandState s_state = { CMD_NINGUNO, 0, true, 0 };
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 
 static void send(RemoteCmd cmd, int16_t arg = 0) {
   if (s_radioQueue == nullptr) return;
   RemotePacket pkt = { cmd, 0, arg };  // espnow_link pone el seq
-  xQueueSend(s_radioQueue, &pkt, 0);
+  if (xQueueSend(s_radioQueue, &pkt, 0) != pdTRUE) return;
+
+  portENTER_CRITICAL(&s_lock);
+  s_state.sent++;
+  portEXIT_CRITICAL(&s_lock);
 }
 
 void command_bus_begin(QueueHandle_t radioQueue) {

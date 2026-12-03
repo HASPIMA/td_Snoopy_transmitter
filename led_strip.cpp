@@ -1,73 +1,63 @@
 #include "led_strip.h"
 #include "command_bus.h"
 #include <Adafruit_NeoPixel.h>
-#include <math.h>
 
-static const uint8_t  STRIP_PIN   = 9;                      // GPIO libre (6 y 7 son de la OLED)
-static const uint16_t STRIP_COUNT = 30;                     // completar cantidad de LEDs
-static const neoPixelType STRIP_TYPE = NEO_GRB + NEO_KHZ800; // completar tipo de cinta
+static const uint8_t  STRIP_PIN   = 11;
+static const uint16_t STRIP_COUNT = 5;
+static const neoPixelType STRIP_TYPE = NEO_GRB + NEO_KHZ800;
+static const uint8_t  BRIGHTNESS  = 60;     // 0..255, bajo si se alimenta por USB
 
-static const uint8_t COLOR_R = 255;  // completar color
-static const uint8_t COLOR_G = 255;  // completar color
-static const uint8_t COLOR_B = 255;  // completar color
+// Reposo: todos los LEDs recorren el circulo de colores lentamente, con un
+// pequeno desfase entre ellos
+static const uint32_t IDLE_CYCLE_MS = 12000;               // una vuelta completa de color
+static const uint16_t IDLE_SPREAD   = 65536 / (STRIP_COUNT * 4);
 
-static const float    GAMMA        = 2.8f;
-static const uint16_t TABLE_SIZE   = 1024;
-static const int32_t  BASE_LEVEL   = 600;
-static const uint32_t RETURN_MS    = 500;
-static const uint32_t UPDATE_MS    = 15;
+// Al enviar un comando: arcoiris completo girando rapido sobre la tira
+static const uint32_t RAINBOW_MS       = 1500;             // duracion del efecto
+static const uint32_t RAINBOW_CYCLE_MS = 500;              // una vuelta del arcoiris
 
-static const int16_t LEVEL_OFFSET[CMD_TOTAL] = {
-  0,
-  100,
-  100,
-  150,
-  -150,
-  100
-};
+static const uint32_t UPDATE_MS = 20;
 
 static Adafruit_NeoPixel strip(STRIP_COUNT, STRIP_PIN, STRIP_TYPE);
-static uint8_t gammaTable[TABLE_SIZE];
 
-static void build_gamma_table() {
-  for (uint16_t i = 0; i < TABLE_SIZE; i++) {
-    float linear = (float)i / (TABLE_SIZE - 1);
-    gammaTable[i] = (uint8_t)(powf(linear, GAMMA) * 255.0f + 0.5f);
+static void show_hues(uint16_t baseHue, uint16_t step) {
+  for (uint16_t i = 0; i < STRIP_COUNT; i++) {
+    uint16_t hue = baseHue + i * step;
+    strip.setPixelColor(i, strip.gamma32(strip.ColorHSV(hue, 255, 255)));
   }
-}
-
-static void show_level(int32_t level) {
-  uint32_t scale = gammaTable[level];
-  strip.fill(strip.Color((COLOR_R * scale) / 255,
-                         (COLOR_G * scale) / 255,
-                         (COLOR_B * scale) / 255));
   strip.show();
 }
 
 static void strip_task(void *) {
-  uint32_t lastSeenMs = 0;
-  uint32_t effectStartMs = 0;
-  int32_t peakLevel = BASE_LEVEL;
-  int32_t lastWritten = -1;
+  uint32_t lastSent = command_state().sent;
+  uint32_t rainbowStart = 0;
+  bool rainbow = false;
+  float idleHue = 0;            // 0..65536, solo avanza en reposo
+  uint32_t lastMs = millis();
 
   for (;;) {
-    CommandState state = command_state();
+    uint32_t now = millis();
+    uint32_t dt = now - lastMs;
+    lastMs = now;
 
-    if (state.last != CMD_NINGUNO && state.timeMs != lastSeenMs) {
-      lastSeenMs = state.timeMs;
-      effectStartMs = state.timeMs;
-      peakLevel = constrain(BASE_LEVEL + LEVEL_OFFSET[state.last], 0, TABLE_SIZE - 1);
+    uint32_t sent = command_state().sent;
+    if (sent != lastSent) {     // otro comando reinicia el arcoiris
+      lastSent = sent;
+      rainbowStart = now;
+      rainbow = true;
+    }
+    if (rainbow && now - rainbowStart >= RAINBOW_MS) {
+      rainbow = false;          // vuelve al reposo donde lo dejo
     }
 
-    uint32_t elapsed = millis() - effectStartMs;
-    int32_t level = BASE_LEVEL;
-    if (elapsed < RETURN_MS) {
-      level = BASE_LEVEL + (peakLevel - BASE_LEVEL) * (int32_t)(RETURN_MS - elapsed) / (int32_t)RETURN_MS;
-    }
-
-    if (level != lastWritten) {
-      show_level(level);
-      lastWritten = level;
+    if (rainbow) {
+      uint32_t elapsed = now - rainbowStart;
+      uint16_t base = (uint16_t)((uint64_t)(elapsed % RAINBOW_CYCLE_MS) * 65536 / RAINBOW_CYCLE_MS);
+      show_hues(base, 65536 / STRIP_COUNT);
+    } else {
+      idleHue += 65536.0f * dt / IDLE_CYCLE_MS;
+      if (idleHue >= 65536.0f) idleHue -= 65536.0f;
+      show_hues((uint16_t)idleHue, IDLE_SPREAD);
     }
 
     vTaskDelay(pdMS_TO_TICKS(UPDATE_MS));
@@ -75,8 +65,9 @@ static void strip_task(void *) {
 }
 
 void led_strip_begin() {
-  build_gamma_table();
   strip.begin();
-  show_level(BASE_LEVEL);
+  strip.setBrightness(BRIGHTNESS);
+  strip.clear();
+  strip.show();
   xTaskCreate(strip_task, "led_strip", 3072, nullptr, 1, nullptr);
 }

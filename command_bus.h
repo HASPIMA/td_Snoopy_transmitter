@@ -8,6 +8,7 @@ struct CommandState {
   Comando last;
   uint32_t timeMs;
   bool playing;
+  uint32_t sent;   // comandos enviados al arbol (sube en cada envio)
 };
 
 // radioQueue: cola de RemotePacket que vacia espnow_link.
